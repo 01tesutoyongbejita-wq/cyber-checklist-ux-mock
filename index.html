@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<title>新規システム導入セキュリティチェック - 画面モック（操作感レビュー）</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e2e2df;
+    --text-primary: #1f1f1d;
+    --text-secondary: #6b6b66;
+    --text-tertiary: #9a9a94;
+    --accent: #2c5f8a;
+    --accent-soft: #e4ecf4;
+    --danger: #c0392b;
+    --danger-soft: #f8e6e4;
+    --warning: #b8860b;
+    --warning-soft: #f7efd6;
+    --success: #2f7d52;
+    --success-soft: #e5f2ea;
+    --info: #3d6b8a;
+    --info-soft: #e8f0f5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+  .review-banner {
+    background: #1f1f1d;
+    color: #f5f5f2;
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .review-banner strong { color: #fff; }
+  header.app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  header.app-header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .spacer { flex: 1; }
+  .role-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .role-switch select {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    background: var(--surface);
+  }
+  .role-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    background: var(--bg);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  nav.side-nav { display: flex; flex-direction: column; gap: 6px; }
+  .nav-item {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    background: transparent;
+    text-align: left;
+  }
+  .nav-item:hover:not(.disabled):not([hidden]) { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .nav-item.disabled { color: var(--text-tertiary); cursor: default; opacity: 0.7; }
+  .nav-item[hidden] { display: none !important; }
+  main { display: flex; flex-direction: column; gap: 28px; }
+  section h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px 0; }
+  section h3 { font-size: 13px; font-weight: 600; margin: 0 0 10px 0; color: var(--text-secondary); }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat-grid.thin { grid-template-columns: repeat(3, 1fr); }
+  .stat-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px 16px;
+  }
+  .stat-value { font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .stat-value.danger { color: var(--danger); }
+  .stat-value.warning { color: var(--warning); }
+  .stat-value.success { color: var(--success); }
+  .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .charts-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+  .chart-caption { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; }
+  .bar-chart {
+    display: flex; align-items: flex-end; gap: 24px; height: 160px;
+    padding: 32px 8px 0 8px; border-bottom: 1px solid var(--border); box-sizing: content-box;
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; }
+  .bar { width: 40px; border-radius: 4px 4px 0 0; background: var(--info); position: relative; }
+  .bar .bar-value {
+    position: absolute; top: -20px; left: 0; right: 0; text-align: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .bar-col.high .bar { background: var(--danger); }
+  .bar-col.mid .bar { background: var(--warning); }
+  .bar-col.low .bar { background: var(--text-tertiary); }
+  .bar-label { font-size: 12px; color: var(--text-secondary); }
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .legend-dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
+  }
+  table {
+    width: 100%; border-collapse: collapse; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13px;
+  }
+  thead th {
+    text-align: left; padding: 10px 12px; background: var(--bg);
+    color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border);
+  }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover { background: var(--accent-soft); }
+  tr.row-danger td:first-child { border-left: 3px solid var(--danger); }
+  tr.row-warning td:first-child { border-left: 3px solid var(--warning); }
+  tr.row-success td:first-child { border-left: 3px solid var(--success); }
+  .callout {
+    display: flex; gap: 10px; padding: 14px 16px; border-radius: 10px;
+    border: 1px solid var(--border); font-size: 13px;
+  }
+  .callout.warning { background: var(--warning-soft); border-color: #e0c477; }
+  .callout.info { background: var(--info-soft); border-color: #a8c4d6; }
+  .callout.danger { background: var(--danger-soft); border-color: #e0a8a0; }
+  .callout.success { background: var(--success-soft); border-color: #9bc4ab; }
+  .callout-title { font-weight: 600; margin-bottom: 4px; }
+  .btn {
+    display: inline-block; padding: 6px 14px; border-radius: 6px; font-size: 13px;
+    border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn:disabled, .btn.disabled {
+    opacity: 0.45; cursor: not-allowed; pointer-events: none;
+  }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  select, input[type="text"], input[type="password"], input[type="date"], textarea {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+    font-size: 13px; background: var(--surface); font-family: inherit;
+  }
+  .view { display: none; }
+  .view.active { display: flex; flex-direction: column; gap: 28px; }
+  .panel {
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 16px;
+  }
+  .form-grid { display: grid; gap: 12px; max-width: 520px; }
+  .form-grid label { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+  .survey-list { display: grid; gap: 8px; font-size: 13px; }
+  .survey-list label { display: flex; gap: 8px; align-items: flex-start; }
+  .tier-result {
+    margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--accent-soft); font-size: 13px;
+  }
+  .check-layout {
+    display: grid; grid-template-columns: 170px 230px 1fr 230px; gap: 16px; align-items: start;
+  }
+  .check-pane {
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px;
+  }
+  .check-pane h3 {
+    margin: 0; font-size: 12px; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .bulk-bar {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; border: 1px dashed var(--border); border-radius: 10px;
+    background: var(--bg); font-size: 13px;
+  }
+  .bulk-bar .hint { color: var(--text-secondary); font-size: 12px; }
+  .system-box {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg);
+  }
+  .system-box .name { font-weight: 600; margin-bottom: 4px; }
+  .system-box .meta { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; margin: 2px 4px 0 0;
+  }
+  .tag.attr {
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-secondary); font-weight: 500;
+  }
+  .tag.risk-high { border-radius: 4px; background: var(--danger); color: #fff; }
+  .tag.risk-mid { border-radius: 4px; background: var(--warning); color: #fff; }
+  .tag.risk-low { border-radius: 4px; background: var(--text-tertiary); color: #fff; }
+  .tag.error {
+    border-radius: 2px; border-left: 3px solid var(--danger); background: var(--danger-soft);
+    color: var(--danger); padding-left: 6px;
+  }
+  .tag.excel {
+    border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft);
+    color: var(--accent); font-weight: 500;
+  }
+  .tag.wave2 {
+    border-radius: 999px; border: 1px dashed var(--text-tertiary); color: var(--text-tertiary); font-weight: 500;
+  }
+  .glossary-link { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+  .glossary-link:hover { text-decoration: underline; }
+  .filter-bar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+  .filter-bar input[type="text"] {
+    width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+  }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .filter-chip {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-secondary); cursor: pointer;
+  }
+  .filter-chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .role-banner {
+    grid-column: 1 / -1; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); font-size: 12.5px; color: var(--text-secondary);
+  }
+  .mismatch-block {
+    border: 1px solid #e0a8a0; background: var(--danger-soft); border-radius: 8px; padding: 10px;
+  }
+  .mismatch-block h4 { color: var(--danger); margin: 0 0 4px 0; font-size: 12px; }
+  .escalation-note {
+    font-size: 12px; color: var(--text-secondary); margin-top: 6px; padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .item-cat { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-top: 6px; }
+  .item-row { padding: 6px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; }
+  .item-row.selected { background: var(--accent-soft); font-weight: 600; }
+  .qa-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg); }
+  textarea { width: 100%; min-height: 60px; resize: vertical; }
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ref-block { border-top: 1px solid var(--border); padding-top: 10px; }
+  .ref-block:first-child { border-top: none; padding-top: 0; }
+  .ref-block h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--text-secondary); }
+  .meta { font-size: 12px; color: var(--text-secondary); }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 50;
+    background: #1f1f1d; color: #fff; padding: 12px 16px; border-radius: 8px;
+    font-size: 13px; max-width: 360px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.show { display: block; }
+  .temp-pw {
+    margin-top: 8px; padding: 10px; background: var(--warning-soft); border: 1px solid #e0c477;
+    border-radius: 8px; font-family: Consolas, monospace; display: none;
+  }
+  .temp-pw.show { display: block; }
+  [data-role-panel][hidden] { display: none !important; }
+  @media (max-width: 1300px) {
+    .check-layout { grid-template-columns: 150px 200px 1fr; }
+    .check-layout > .check-pane:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side-nav { flex-direction: row; flex-wrap: wrap; }
+    .check-layout { grid-template-columns: 1fr; }
+    .check-layout > .check-pane:last-child { grid-column: auto; }
+    .stat-grid, .stat-grid.thin { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="review-banner">
+    <strong>操作感レビュー用モック</strong>
+    <span>DD画面/API 0.2 反映 ｜ Canvas未使用 ｜ レポートはMVP非表示</span>
+    <span>ヘッダーでロールを切り替えて、メニューと画面の違いを確認してください</span>
+  </div>
+
+  <header class="app-header">
+    <h1>新規システム導入セキュリティチェック</h1>
+    <div class="spacer"></div>
+    <div class="role-switch">
+      <label for="roleSelect">表示ロール</label>
+      <select id="roleSelect" onchange="setRole(this.value)">
+        <option value="dept_user">所管部署（dept_user）</option>
+        <option value="reviewer">レビュー担当（reviewer）</option>
+        <option value="approver" selected>承認者（approver）</option>
+        <option value="master_admin">マスタ管理者（master_admin）</option>
+      </select>
+    </div>
+    <span class="role-pill" id="rolePill">鈴木（承認者）／情報セキュリティ部門</span>
+  </header>
+
+  <div class="layout">
+    <nav class="side-nav">
+      <div class="nav-item active" data-tab="dashboard" onclick="showTab('dashboard')">ダッシュボード</div>
+      <div class="nav-item" data-tab="systems" onclick="showTab('systems')">システム一覧・登録</div>
+      <div class="nav-item" data-tab="checkanswer" onclick="showTab('checkanswer')">チェック回答（例）</div>
+      <div class="nav-item" data-tab="review" data-roles="reviewer,approver,master_admin" onclick="showTab('review')">レビュー・承認（例）</div>
+      <div class="nav-item" data-tab="master" data-roles="reviewer,approver,master_admin" onclick="showTab('master')">マスタ管理</div>
+      <div class="nav-item" data-tab="users" data-roles="master_admin" onclick="showTab('users')">ユーザー管理</div>
+      <div class="nav-item disabled" title="MVP対象外（第1.1以降）">レポート（MVP対象外）</div>
+    </nav>
+
+    <main>
+      <!-- Dashboard -->
+      <div class="view active" id="view-dashboard">
+        <div data-role-panel="sec">
+          <section>
+            <h2>進行状況サマリー（情セキ／管理者向け・本フル）</h2>
+            <div class="stat-grid">
+              <div class="stat-card"><div class="stat-value">12</div><div class="stat-label">チェック対応中システム</div></div>
+              <div class="stat-card"><div class="stat-value danger">3</div><div class="stat-label">要レビュー未確認項目</div></div>
+              <div class="stat-card"><div class="stat-value warning">2</div><div class="stat-label">対応期限超過</div></div>
+              <div class="stat-card"><div class="stat-value success">8</div><div class="stat-label">今月承認件数</div></div>
+            </div>
+          </section>
+          <section>
+            <h2>リスク・区分の統計</h2>
+            <div class="charts-grid">
+              <div>
+                <h3>ルールベース判定のリスクレベル別件数（MVP）</h3>
+                <div class="bar-chart">
+                  <div class="bar-col high"><div class="bar" style="height:60px;"><span class="bar-value">3件</span></div><span class="bar-label">高</span></div>
+                  <div class="bar-col mid"><div class="bar" style="height:100px;"><span class="bar-value">5件</span></div><span class="bar-label">中</span></div>
+                  <div class="bar-col low"><div class="bar" style="height:160px;"><span class="bar-value">9件</span></div><span class="bar-label">低</span></div>
+                </div>
+                <div class="chart-caption">AI集計は第2弾。MVPは回答保存時のF4結果を集計。</div>
+              </div>
+              <div>
+                <h3>対象システムの適用区分</h3>
+                <div class="donut-wrap">
+                  <svg width="140" height="140" viewBox="0 0 42 42">
+                    <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#e2e2df" stroke-width="6"></circle>
+                    <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#2c5f8a" stroke-width="6"
+                      stroke-dasharray="58.3 41.7" stroke-dashoffset="25" transform="rotate(-90 21 21)"></circle>
+                    <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#9a9a94" stroke-width="6"
+                      stroke-dasharray="41.7 58.3" stroke-dashoffset="-33.3" transform="rotate(-90 21 21)"></circle>
+                    <text x="21" y="23" text-anchor="middle" font-size="7" font-weight="600" fill="#1f1f1d">12件</text>
+                  </svg>
+                  <div class="donut-legend">
+                    <div><span class="legend-dot" style="background:#2c5f8a;"></span>フルチェック（7件）</div>
+                    <div><span class="legend-dot" style="background:#9a9a94;"></span>簡易チェック（5件）</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div data-role-panel="dept" hidden>
+          <section>
+            <h2>自部署の状況（所管向け・薄い版）</h2>
+            <div class="stat-grid thin">
+              <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">回答中／下書き</div></div>
+              <div class="stat-card"><div class="stat-value warning">1</div><div class="stat-label">差戻し</div></div>
+              <div class="stat-card"><div class="stat-value success">3</div><div class="stat-label">承認済</div></div>
+            </div>
+            <p class="meta" style="margin-top:8px;">要レビュー件数や全部署KPIは所管画面には出しません（情セキ／管理者向け）。</p>
+          </section>
+        </div>
+
+        <section>
+          <h2>対象システム一覧</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>システム名</th><th>所管部署</th><th>区分</th><th>ステータス</th>
+                <th class="col-review">要レビュー(未確認)</th><th>対応期限</th><th>進捗</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-warning clickable" onclick="showTab('review')">
+                <td>○○受付システム</td><td>営業企画部</td><td>フル</td><td>レビュー中</td>
+                <td class="col-review">2件</td><td>-</td><td>20/24</td>
+              </tr>
+              <tr class="row-danger">
+                <td>△△基幹連携システム</td><td>IT統括部</td><td>フル</td><td>条件付き承認</td>
+                <td class="col-review">0件</td><td>2026/07/30（超過）</td><td>24/24</td>
+              </tr>
+              <tr class="row-success">
+                <td>□□勤怠管理ツール</td><td>人事部</td><td>簡易</td><td>承認済み</td>
+                <td class="col-review">0件</td><td>-</td><td>8/8</td>
+              </tr>
+              <tr class="row-warning clickable" onclick="showTab('checkanswer')">
+                <td>▽▽在庫管理システム</td><td>物流部</td><td>フル</td><td>回答中</td>
+                <td class="col-review">-</td><td>-</td><td>14/24</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <div class="callout warning" data-role-panel="sec">
+          <div>
+            <div class="callout-title">対応が必要な項目があります</div>
+            <div>○○受付システムで要レビュー項目が2件未確認です。期限超過はマスタ管理者へエスカレーション通知済み。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Systems list / register -->
+      <div class="view" id="view-systems">
+        <section class="panel">
+          <div class="toolbar">
+            <h2 style="margin:0;">システム一覧</h2>
+            <div class="spacer"></div>
+            <button class="btn primary" id="btnNewSystem" onclick="document.getElementById('registerPanel').hidden=false">新規登録</button>
+          </div>
+          <table style="margin-top:12px;">
+            <thead><tr><th>システム名</th><th>部署</th><th>ティア</th><th>ステータス</th><th>更新</th></tr></thead>
+            <tbody>
+              <tr class="clickable" onclick="showTab('checkanswer')"><td>○○受付システム</td><td>営業企画部</td><td>フル</td><td>レビュー中</td><td>08/07</td></tr>
+              <tr class="clickable" onclick="showTab('checkanswer')"><td>▽▽在庫管理システム</td><td>物流部</td><td>フル</td><td>回答中</td><td>08/08</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel" id="registerPanel" hidden>
+          <h2>新規登録＋簡易アンケート</h2>
+          <p class="meta">画面上部ガイダンス：迷ったら『はい』</p>
+          <div class="form-grid">
+            <label>システム名<input type="text" value="新規受付ポータル" /></label>
+            <label>概要<textarea rows="2">顧客向け受付の刷新</textarea></label>
+            <label>本番予定日<input type="date" value="2026-10-01" /></label>
+          </div>
+          <h3 style="margin-top:16px;">重要度自己申告（SA-01〜07）</h3>
+          <div class="survey-list" id="surveyList">
+            <label><input type="checkbox" class="sa" data-sa="SA-01" checked /> SA-01 顧客の機微情報を扱う</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-02" /> SA-02 外部公開・インターネット接続がある</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-03" /> SA-03 基幹・他重要システムと連携する</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-04" /> SA-04 決済・資金移動に関わる</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-05" /> SA-05 法令・当局報告の根拠となる</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-06" /> SA-06 障害時の業務影響が大きい</label>
+            <label><input type="checkbox" class="sa" data-sa="SA-07" /> SA-07 利用者数が多い（参考・判定未使用）</label>
+          </div>
+          <div class="tier-result" id="tierResult">判定結果: <strong>フルチェック</strong>（根拠: SA-01）</div>
+          <div class="actions-row" style="margin-top:12px;">
+            <button class="btn primary" onclick="toast('登録しました。チェック回答へ進めます（モック）'); showTab('checkanswer');">登録してチェック開始</button>
+            <button class="btn" onclick="document.getElementById('registerPanel').hidden=true">閉じる</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Check answer -->
+      <div class="view" id="view-checkanswer">
+        <section>
+          <h2>チェック回答画面（所管部署向け）</h2>
+          <div class="check-layout">
+            <div class="bulk-bar">
+              <strong>Excel:</strong>
+              <button class="btn">所管部署回答用テンプレートを出力</button>
+              <button class="btn">ベンダー提出用テンプレートを出力</button>
+              <button class="btn disabled" title="第2弾">回答済みExcel一括取込（第2弾）</button>
+              <span class="hint">MVPはテンプレ出力＋添付保管まで。一括反映・AI解析は第2弾。</span>
+            </div>
+
+            <div class="check-pane">
+              <h3>対象システム</h3>
+              <div class="system-box">
+                <div class="name">○○受付システム</div>
+                <div class="meta">
+                  導入予定: 2026/10<br />
+                  区分: <strong>フルチェック</strong><br />
+                  ステータス: 回答中
+                </div>
+              </div>
+              <h3>進捗</h3>
+              <div class="meta">8 / 24 完了</div>
+              <button class="btn primary" onclick="toast('提出しました（ステータス: レビュー中）')">レビューへ提出</button>
+            </div>
+
+            <div class="check-pane">
+              <h3>カテゴリ / 項目一覧</h3>
+              <div class="filter-bar">
+                <input type="text" placeholder="項目を検索..." />
+                <div class="filter-chips">
+                  <span class="filter-chip">未回答</span>
+                  <span class="filter-chip on">要確認対象</span>
+                  <span class="filter-chip">ベンダー確認対象</span>
+                </div>
+              </div>
+              <div class="item-cat">▼ システム編</div>
+              <div class="item-row selected" id="item-q23">
+                ● Q2-3 権限の棚卸し（選択中）<br />
+                <span class="tag attr">ベンダー確認対象</span>
+                <span class="tag risk-high" id="f4Tag">F4:高（要レビュー）</span>
+                <span class="tag wave2">AI判定は第2弾</span>
+              </div>
+              <div class="item-row">○ Q2-4 ログ管理</div>
+              <div class="item-row">○ Q3-2 障害対応の記録</div>
+            </div>
+
+            <div class="check-pane">
+              <h3>チェック回答</h3>
+              <div>
+                <div style="font-weight:600;">Q2-3. アクセス権限の定期的な<a class="glossary-link" href="#glossary-tanaoroshi">棚卸し</a>を実施しているか？</div>
+                <div class="meta" style="margin-top:4px;">重要度: 高</div>
+              </div>
+              <div>
+                <label class="meta">回答</label>
+                <select id="answerChoice" style="width:100%;margin-top:4px;">
+                  <option value="yes">はい</option>
+                  <option value="partial" selected>一部実施</option>
+                  <option value="no">いいえ</option>
+                  <option value="na">該当なし</option>
+                </select>
+              </div>
+              <div class="qa-block">
+                <div class="meta" style="margin-bottom:6px;">実施内容・根拠を記入:</div>
+                <textarea id="answerText">半期ごとに部門長が棚卸しを実施し、結果をExcelで保管している。</textarea>
+              </div>
+              <div class="actions-row">
+                <button class="btn">根拠資料を添付</button>
+                <button class="btn">ベンダーExcelを添付（保管のみ）</button>
+              </div>
+              <div class="actions-row" style="margin-top:auto;">
+                <button class="btn primary" onclick="saveAnswerMock()">一時保存（F4即時）</button>
+                <button class="btn">次の項目へ &gt;</button>
+              </div>
+              <div class="callout success" id="f4Feedback" hidden>
+                <div>
+                  <div class="callout-title">F4判定を即時反映しました</div>
+                  <div id="f4FeedbackText">リスク: 中 ／ 要レビュー: あり</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="check-pane">
+              <div class="ref-block" id="glossary-tanaoroshi">
+                <h4>用語解説</h4>
+                <div class="meta">棚卸しとは、権限の付与状況を定期的に点検し、不要な権限を洗い出す作業のことです。</div>
+              </div>
+              <div class="ref-block">
+                <h4>ルールベース判定（F4）</h4>
+                <div class="meta" id="f4Detail">保存時に即時計算。高・中は要レビュー自動設定。</div>
+              </div>
+              <div class="ref-block">
+                <h4>AIリスク推定</h4>
+                <div class="meta">第2弾。MVPではこの枠は「準備中」表示でも可。</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Review / Approval -->
+      <div class="view" id="view-review">
+        <section>
+          <h2>レビュー・承認画面</h2>
+          <div class="check-layout">
+            <div class="role-banner" id="sodBanner">
+              ログイン中: <strong id="reviewActorLabel">鈴木（承認者）</strong>
+              　｜　SoD: <span id="sodStatus">未confirmのため承認操作は条件を満たせば可能</span>
+            </div>
+
+            <div class="check-pane">
+              <h3>対象システム</h3>
+              <div class="system-box">
+                <div class="name">○○受付システム</div>
+                <div class="meta">区分: <strong>フル</strong><br />ステータス: レビュー中</div>
+              </div>
+              <button class="btn" style="width:100%;">区分をフルへ引き上げ</button>
+            </div>
+
+            <div class="check-pane">
+              <h3>項目一覧（レビュー）</h3>
+              <div class="item-cat" style="color:var(--danger);" id="pendingLabel">要レビュー未確認（<span id="pendingCount">2</span>件）</div>
+              <div class="item-row selected" data-pending="1">
+                ● Q2-3 権限の棚卸し<br />
+                <span class="tag risk-high">F4:高</span>
+                <span class="tag" id="q23ConfirmTag">未確認</span>
+              </div>
+              <div class="item-row" data-pending="1">
+                Q3-2 障害対応の記録<br />
+                <span class="tag risk-mid">F4:中</span>
+                <span class="tag">未確認</span>
+              </div>
+              <div class="item-row">
+                Q4-1 入退室管理<br />
+                <span class="tag risk-low">F4:低</span>
+                <button class="btn" style="padding:2px 8px;font-size:11px;margin-top:4px;" onclick="toast('要レビューへ格上げしました（モック）')">要レビューへ格上げ</button>
+              </div>
+            </div>
+
+            <div class="check-pane">
+              <h3>レビュー・判定</h3>
+              <div style="font-weight:600;">Q2-3. 棚卸しを実施しているか？</div>
+              <div class="meta">所管回答: <strong>一部実施</strong></div>
+              <div class="qa-block">
+                <div class="meta" style="font-weight:600;margin-bottom:6px;">要レビュー確認（review-confirm）</div>
+                <label style="font-size:12.5px;"><input type="checkbox" id="confirmCheck" /> 内容を確認しました</label>
+                <textarea id="confirmComment" style="margin-top:8px;" placeholder="確認コメント..."></textarea>
+                <button class="btn primary" style="margin-top:8px;" onclick="doConfirmMock()">確認する</button>
+                <p class="meta" style="margin-top:8px;">confirm した人は、このシステムの承認ができなくなります（免除なし）。</p>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:12px;">
+                <div class="meta" style="margin-bottom:8px;">承認操作（approver のみ）:</div>
+                <div class="actions-row">
+                  <button class="btn primary" id="btnApprove" onclick="doApproveMock()">承認</button>
+                  <button class="btn" id="btnReturn" onclick="toast('差戻ししました（モック）')">差戻し</button>
+                  <button class="btn" id="btnCond" onclick="toast('条件付き承認には対応期限が必須です')">条件付き承認</button>
+                </div>
+                <div class="meta" style="margin-top:8px;color:var(--danger);" id="blockReason"></div>
+              </div>
+            </div>
+
+            <div class="check-pane">
+              <div class="ref-block">
+                <h4>SoDルール（0.2）</h4>
+                <div class="meta">
+                  ・起点は review-confirm 成功<br />
+                  ・confirm した人は全員承認不可<br />
+                  ・コメント／格上げだけでは対象外<br />
+                  ・管理者免除なし
+                </div>
+              </div>
+              <div class="ref-block">
+                <h4>操作感の試し方</h4>
+                <div class="meta">
+                  1. ロールを「承認者」のまま confirm → 承認が無効化される<br />
+                  2. ロールを「レビュー担当」に切替えて confirm<br />
+                  3. 再度「承認者」に戻すと、未confirmなら承認可
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="callout danger">
+          <div>
+            <div class="callout-title">承認ブロックの条件</div>
+            <div>①未確認の要レビューが1件以上 ／ ②操作者が当該システムで一度でも confirm している（SoD）／ ③ロールが approver でない。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master -->
+      <div class="view" id="view-master">
+        <section>
+          <div class="toolbar" style="margin-bottom:12px;">
+            <h2 style="margin:0;">チェック項目マスタ</h2>
+            <div class="spacer"></div>
+            <select><option>v1（現行）</option><option>v2（準備中）</option></select>
+            <button class="btn primary" data-admin-only>新規項目を追加</button>
+          </div>
+          <table>
+            <thead><tr><th>論理ID</th><th>カテゴリ</th><th>質問文</th><th>適用</th><th>ベンダー確認</th></tr></thead>
+            <tbody>
+              <tr><td>CTL-01</td><td>アクセス</td><td>特権IDの棚卸しを実施しているか</td><td>フル/簡易</td><td>不要</td></tr>
+              <tr><td>CTL-02</td><td>ログ</td><td>重要操作のログを取得・保管しているか</td><td>フル/簡易</td><td>不要</td></tr>
+              <tr><td>CTL-04</td><td>脆弱性</td><td>定期的な脆弱性診断を実施しているか</td><td>フルのみ</td><td>必要</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <div class="callout info">
+          <div>
+            <div class="callout-title">再チェック依頼</div>
+            <div>影響システムを手動選定して依頼（全件自動はしない）。</div>
+          </div>
+        </div>
+        <div><button class="btn" data-admin-only>影響システムを選定して再チェック依頼</button></div>
+      </div>
+
+      <!-- Users -->
+      <div class="view" id="view-users">
+        <section class="panel">
+          <div class="toolbar">
+            <h2 style="margin:0;">ユーザー管理</h2>
+            <div class="spacer"></div>
+            <button class="btn primary" onclick="toast('ユーザー事前登録ダイアログ（モック）')">ユーザーを追加</button>
+          </div>
+          <table style="margin-top:12px;">
+            <thead><tr><th>ログインID</th><th>氏名</th><th>部署</th><th>ロール</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>tanaka</td><td>田中</td><td>営業企画部</td><td>dept_user</td><td>
+                  <button class="btn" onclick="resetPwMock(this)">パスワード再発行</button>
+                </td>
+              </tr>
+              <tr>
+                <td>sato</td><td>佐藤</td><td>情報セキュリティ部門</td><td>reviewer</td><td>
+                  <button class="btn" onclick="resetPwMock(this)">パスワード再発行</button>
+                </td>
+              </tr>
+              <tr>
+                <td>suzuki</td><td>鈴木</td><td>情報セキュリティ部門</td><td>approver</td><td>
+                  <button class="btn" onclick="resetPwMock(this)">パスワード再発行</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="temp-pw" id="tempPwBox">
+            一時パスワード（この画面に一度だけ表示）: <strong id="tempPwValue">Ab12-xxxx</strong>
+            <div class="meta">平文は再表示しません。ユーザーへ別チャネルで伝達してください。</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var state = {
+      role: 'approver',
+      pending: 2,
+      confirmedBy: {}, // role -> true if this persona confirmed
+      q23Confirmed: false
+    };
+
+    var roleMeta = {
+      dept_user: { label: '田中（所管）／営業企画部', name: '田中（所管）' },
+      reviewer: { label: '佐藤（レビュー担当）／情報セキュリティ部門', name: '佐藤（レビュー担当）' },
+      approver: { label: '鈴木（承認者）／情報セキュリティ部門', name: '鈴木（承認者）' },
+      master_admin: { label: '管理者／情報システム部', name: '管理者' }
+    };
+
+    function toast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    }
+
+    function showTab(tab) {
+      var nav = document.querySelector('.nav-item[data-tab="' + tab + '"]');
+      if (nav && nav.hidden) tab = 'dashboard';
+      document.querySelectorAll('.nav-item[data-tab]').forEach(function (el) {
+        el.classList.toggle('active', el.dataset.tab === tab);
+      });
+      document.querySelectorAll('.view').forEach(function (el) {
+        el.classList.toggle('active', el.id === 'view-' + tab);
+      });
+      if (tab === 'review') refreshSodUi();
+    }
+
+    function setRole(role) {
+      state.role = role;
+      document.getElementById('rolePill').textContent = roleMeta[role].label;
+      document.getElementById('reviewActorLabel').textContent = roleMeta[role].name;
+
+      document.querySelectorAll('.nav-item[data-roles]').forEach(function (el) {
+        var allowed = el.dataset.roles.split(',');
+        el.hidden = allowed.indexOf(role) === -1;
+      });
+
+      var isDept = role === 'dept_user';
+      document.querySelectorAll('[data-role-panel="dept"]').forEach(function (el) { el.hidden = !isDept; });
+      document.querySelectorAll('[data-role-panel="sec"]').forEach(function (el) { el.hidden = isDept; });
+      document.querySelectorAll('.col-review').forEach(function (el) {
+        el.style.display = isDept ? 'none' : '';
+      });
+
+      document.getElementById('btnNewSystem').style.display =
+        (role === 'dept_user' || role === 'master_admin') ? '' : 'none';
+
+      document.querySelectorAll('[data-admin-only]').forEach(function (el) {
+        el.disabled = role !== 'master_admin';
+        el.classList.toggle('disabled', role !== 'master_admin');
+      });
+
+      var active = document.querySelector('.nav-item.active');
+      if (active && active.hidden) showTab('dashboard');
+      refreshSodUi();
+    }
+
+    function f4FromChoice(choice) {
+      if (choice === 'no') return { risk: '高', requires: true, tag: 'risk-high' };
+      if (choice === 'partial') return { risk: '中', requires: true, tag: 'risk-mid' };
+      if (choice === 'yes') return { risk: '低', requires: false, tag: 'risk-low' };
+      return { risk: '—', requires: false, tag: 'attr' };
+    }
+
+    function saveAnswerMock() {
+      var choice = document.getElementById('answerChoice').value;
+      var r = f4FromChoice(choice);
+      var tag = document.getElementById('f4Tag');
+      tag.className = 'tag ' + r.tag;
+      tag.textContent = 'F4:' + r.risk + (r.requires ? '（要レビュー）' : '');
+      var box = document.getElementById('f4Feedback');
+      box.hidden = false;
+      document.getElementById('f4FeedbackText').textContent =
+        'リスク: ' + r.risk + ' ／ 要レビュー: ' + (r.requires ? 'あり（自動）' : 'なし');
+      document.getElementById('f4Detail').textContent =
+        '保存レスポンスで即時返却。画面タグを更新済み。';
+      toast('一時保存しました（F4即時判定）');
+    }
+
+    function doConfirmMock() {
+      if (!document.getElementById('confirmCheck').checked) {
+        toast('「内容を確認しました」にチェックしてください');
+        return;
+      }
+      if (!state.q23Confirmed) {
+        state.pending = Math.max(0, state.pending - 1);
+        state.q23Confirmed = true;
+        document.getElementById('q23ConfirmTag').textContent = '確認済';
+      }
+      state.confirmedBy[state.role] = true;
+      document.getElementById('pendingCount').textContent = String(state.pending);
+      toast('review-confirm を記録（このロールは承認不可になります）');
+      refreshSodUi();
+    }
+
+    function refreshSodUi() {
+      var isApprover = state.role === 'approver';
+      var sodHit = !!state.confirmedBy[state.role];
+      var pendingBlock = state.pending > 0;
+      var reason = [];
+      if (!isApprover) reason.push('ロールが approver ではありません');
+      if (pendingBlock) reason.push('未確認の要レビューが ' + state.pending + ' 件（承認・条件付きは不可／差戻しは可）');
+      if (sodHit) reason.push('あなたは確認済みのため承認できません。別の承認者に依頼してください');
+
+      document.getElementById('btnApprove').disabled = !isApprover || pendingBlock || sodHit;
+      document.getElementById('btnCond').disabled = !isApprover || pendingBlock || sodHit;
+      document.getElementById('btnReturn').disabled = !isApprover || sodHit;
+
+      document.getElementById('blockReason').textContent = reason.length ? reason.join(' ／ ') : '';
+      document.getElementById('sodStatus').textContent = sodHit
+        ? 'このロールは confirm 済み → 承認不可'
+        : (isApprover ? '未confirm（SoDクリア）' : '承認ロールではありません');
+    }
+
+    function doApproveMock() {
+      if (document.getElementById('btnApprove').disabled) return;
+      toast('承認しました（モック）');
+    }
+
+    function resetPwMock(btn) {
+      var box = document.getElementById('tempPwBox');
+      var pw = 'Tmp-' + Math.random().toString(36).slice(2, 8);
+      document.getElementById('tempPwValue').textContent = pw;
+      box.classList.add('show');
+      toast('一時パスワードを一度だけ表示しました');
+      btn.disabled = true;
+      setTimeout(function () { btn.disabled = false; }, 1500);
+    }
+
+    document.getElementById('surveyList').addEventListener('change', function () {
+      var reasons = [];
+      document.querySelectorAll('.sa').forEach(function (el) {
+        if (el.checked && el.dataset.sa !== 'SA-07') reasons.push(el.dataset.sa);
+      });
+      var tier = reasons.length ? 'フルチェック' : '簡易チェック';
+      document.getElementById('tierResult').innerHTML =
+        '判定結果: <strong>' + tier + '</strong>' +
+        (reasons.length ? '（根拠: ' + reasons.join(', ') + '）' : '（SA-01〜06すべていいえ）') +
+        '<div class="meta">SA-07 は判定に使いません</div>';
+    });
+
+    setRole(document.getElementById('roleSelect').value);
+  </script>
+</body>
+</html>
